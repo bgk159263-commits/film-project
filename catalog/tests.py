@@ -101,11 +101,61 @@ class CatalogPagesTests(TestCase):
             self.assertEqual(response.status_code, 302)
         self.assertEqual(Rating.objects.count(), 0)
 
+    def test_rate_saves_rating(self):
+        self.client.force_login(self.user)
+        self.client.post(
+            reverse("catalog:rate_film", args=[self.film.pk]),
+            {"score": 4, "comment": "Хорошо"},
+        )
+        rating = Rating.objects.get(user=self.user, film=self.film)
+        self.assertEqual(rating.score, 4)
+        self.assertEqual(rating.comment, "Хорошо")
+
+    def test_rate_updates_existing_rating(self):
+        Rating.objects.create(user=self.user, film=self.film, score=2)
+        self.client.force_login(self.user)
+        self.client.post(
+            reverse("catalog:rate_film", args=[self.film.pk]),
+            {"score": 5, "comment": "Передумал"},
+        )
+        ratings = Rating.objects.filter(user=self.user, film=self.film)
+        self.assertEqual(ratings.count(), 1)
+        self.assertEqual(ratings.get().score, 5)
+        self.assertEqual(ratings.get().comment, "Передумал")
+
     # --- регистрация и профиль -------------------------------------------
     def test_register_page_is_public(self):
         response = self.client.get(reverse("catalog:register"))
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "catalog/register.html")
+
+    def test_register_creates_user_and_logs_in(self):
+        response = self.client.post(
+            reverse("catalog:register"),
+            {
+                "username": "newuser",
+                "email": "new@example.com",
+                "password1": "StrongPass12345",
+                "password2": "StrongPass12345",
+            },
+        )
+        self.assertRedirects(response, reverse("catalog:film_list"))
+        user = User.objects.get(username="newuser")
+        self.assertEqual(user.email, "new@example.com")
+        self.assertEqual(int(self.client.session["_auth_user_id"]), user.pk)
+
+    def test_register_rejects_mismatched_passwords(self):
+        response = self.client.post(
+            reverse("catalog:register"),
+            {
+                "username": "otheruser",
+                "email": "",
+                "password1": "StrongPass12345",
+                "password2": "AnotherPass12345",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(User.objects.filter(username="otheruser").exists())
 
     def test_register_redirects_authenticated_user(self):
         self.client.force_login(self.user)
@@ -145,3 +195,8 @@ class RatingModelTests(TestCase):
         Rating.objects.create(user=self.user, film=self.film, score=5)
         Rating.objects.create(user=other, film=self.film, score=3)
         self.assertEqual(self.film.average_score(), 4)
+
+    def test_database_rejects_score_out_of_range(self):
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                Rating.objects.create(user=self.user, film=self.film, score=7)

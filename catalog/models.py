@@ -35,6 +35,9 @@ class Film(models.Model):
         verbose_name = "фильм"
         verbose_name_plural = "фильмы"
         ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["genre"], name="film_genre_idx"),
+        ]
 
     def __str__(self) -> str:
         return f"{self.title} ({self.release_year})"
@@ -83,6 +86,11 @@ class Rating(models.Model):
             models.UniqueConstraint(
                 fields=["user", "film"],
                 name="unique_rating_per_user_and_film",
+            ),
+            # Диапазон баллов проверяется и на уровне базы данных.
+            models.CheckConstraint(
+                condition=models.Q(score__gte=1) & models.Q(score__lte=5),
+                name="rating_score_between_1_and_5",
             ),
         ]
 

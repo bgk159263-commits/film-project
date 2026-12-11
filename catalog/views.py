@@ -1,9 +1,7 @@
-"""Прототипы представлений приложения «Фильм».
+"""Представления приложения «Фильм».
 
-Задание 2 требует не готовый функционал, а каркас приложения: у каждой
-страницы уже есть маршрут, представление возвращает настоящий шаблон и
-осмысленный ответ, а бизнес-логика помечена комментариями ``TODO`` и будет
-дописана в следующих заданиях.
+Каркас страниц создан во втором задании, здесь дописана бизнес-логика:
+сохранение оценки и регистрация пользователя с автоматическим входом.
 
 Страницы приложения:
     film_list   — GET  /                        каталог фильмов;
@@ -17,13 +15,14 @@
 """
 
 from django.contrib import messages
+from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.db.models import Avg, Count
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from .forms import RatingForm, RegisterForm
-from .models import Film
+from .models import Film, Rating
 
 
 def film_list(request):
@@ -75,19 +74,25 @@ def film_detail(request, pk: int):
 @login_required
 @require_POST
 def rate_film(request, pk: int):
-    """Приём оценки фильма — прототип.
+    """Приём оценки фильма.
 
     Адрес: ``POST /films/<pk>/rate/``. Доступ: только авторизованные.
-    Форма проверяется по-настоящему, но запись в базу не выполняется:
-    сохранение оценки относится к следующему заданию.
+    Оценка сохраняется в модель ``Rating``: повторная отправка формы
+    обновляет уже существующую запись пользователя.
     """
     film = get_object_or_404(Film, pk=pk)
     form = RatingForm(request.POST)
 
     if form.is_valid():
-        # TODO (задание 3): сохранить оценку и вернуть пользователя на страницу фильма.
-        # Rating.objects.update_or_create(user=request.user, film=film, defaults=form.cleaned_data)
-        messages.success(request, "Оценка принята (прототип: сохранение появится позже).")
+        Rating.objects.update_or_create(
+            user=request.user,
+            film=film,
+            defaults={
+                "score": int(form.cleaned_data["score"]),
+                "comment": form.cleaned_data["comment"],
+            },
+        )
+        messages.success(request, "Оценка сохранена.")
     else:
         messages.error(request, "Проверьте оценку: нужен балл от 1 до 5.")
 
@@ -95,18 +100,20 @@ def rate_film(request, pk: int):
 
 
 def register(request):
-    """Страница регистрации нового пользователя — прототип.
+    """Регистрация нового пользователя.
 
     Адрес: ``GET/POST /accounts/register/``. Доступ: анонимные посетители.
+    После успешной регистрации пользователь сразу входит в систему.
     """
     if request.user.is_authenticated:
         return redirect("catalog:film_list")
 
     form = RegisterForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        # TODO (задание 3): form.save(); login(request, user); redirect на главную.
-        messages.success(request, "Данные проверены: создание учётной записи появится позже.")
-        return redirect("login")
+        user = form.save()
+        login(request, user)
+        messages.success(request, "Учётная запись создана, вы вошли в систему.")
+        return redirect("catalog:film_list")
 
     return render(request, "catalog/register.html", {"form": form})
 
