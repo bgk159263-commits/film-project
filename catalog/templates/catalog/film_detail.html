@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}{{ film.title }} — «Фильм»{% endblock %}
+
+{% block content %}
+  <nav class="crumbs">
+    <a href="{% url 'catalog:film_list' %}">Каталог</a>
+    <span>/</span>
+    <span>{{ film.title }}</span>
+  </nav>
+
+  <article class="detail">
+    <div class="detail-poster tone-1">
+      {% if film.poster %}
+        <img src="{{ film.poster }}" alt="Постер фильма «{{ film.title }}»">
+      {% else %}
+        <span class="poster-letter">{{ film.title|first }}</span>
+      {% endif %}
+    </div>
+
+    <div class="detail-info">
+      <h1>{{ film.title }}</h1>
+      <p class="meta">{{ film.release_year }} · {{ film.genre }}</p>
+
+      <p class="big-score">
+        {% if film.avg_score %}
+          {{ film.avg_score|floatformat:2 }}<span>/ 5</span>
+        {% else %}
+          —<span>нет оценок</span>
+        {% endif %}
+      </p>
+      <p class="hint">Оценок: {{ film.ratings_count }}</p>
+
+      <p class="description">{{ film.description|default:"Описание пока не добавлено."|linebreaksbr }}</p>
+    </div>
+  </article>
+
+  <section class="panel">
+    <h2>Ваша оценка</h2>
+
+    {% if user.is_authenticated %}
+      {% if user_rating %}
+        <p class="hint">Вы оценили фильм на {{ user_rating.score }}. Оценку можно изменить.</p>
+      {% endif %}
+      <form class="rate-form" method="post" action="{% url 'catalog:rate_film' film.pk %}">
+        {% csrf_token %}
+
+        <fieldset class="rate-field">
+          <legend>Оценка</legend>
+          <ul class="rate-options">
+            {% for radio in form.score %}
+              <li>{{ radio.tag }}<label for="{{ radio.id_for_label }}">{{ radio.choice_label }}</label></li>
+            {% endfor %}
+          </ul>
+          {% if form.score.errors %}<p class="field-error">{{ form.score.errors|join:" " }}</p>{% endif %}
+        </fieldset>
+
+        <p class="field">
+          <label for="{{ form.comment.id_for_label }}">Отзыв</label>
+          {{ form.comment }}
+          {% if form.comment.errors %}<span class="field-error">{{ form.comment.errors|join:" " }}</span>{% endif %}
+        </p>
+
+        <button class="button" type="submit">
+          {% if user_rating %}Изменить оценку{% else %}Поставить оценку{% endif %}
+        </button>
+      </form>
+    {% else %}
+      <p class="hint">
+        Чтобы поставить оценку,
+        <a href="{% url 'login' %}?next={{ request.path|urlencode }}">войдите</a>
+        или <a href="{% url 'catalog:register' %}">зарегистрируйтесь</a>.
+      </p>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <h2>Отзывы</h2>
+
+    {% if ratings %}
+      <ul class="reviews">
+        {% for rating in ratings %}
+          <li class="review">
+            <div class="review-head">
+              <span class="review-author">{{ rating.user.username }}</span>
+              <span class="review-score">{{ rating.score }}/5</span>
+              <time datetime="{{ rating.created_at|date:'c' }}">{{ rating.created_at|date:"d.m.Y" }}</time>
+            </div>
+            {% if rating.comment %}
+              <p class="review-text">{{ rating.comment }}</p>
+            {% else %}
+              <p class="review-text muted">Без текста отзыва.</p>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="hint">Пока никто не оставил отзыв.</p>
+    {% endif %}
+  </section>
+{% endblock %}

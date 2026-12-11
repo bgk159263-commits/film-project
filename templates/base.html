@@ -1,0 +1,50 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Веб-приложение «Фильм»{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="{% url 'catalog:film_list' %}">Фильм<span>.</span></a>
+      <nav class="nav">
+        <a href="{% url 'catalog:film_list' %}">Каталог</a>
+        {% if user.is_authenticated %}
+          <a href="{% url 'catalog:profile' %}">Мои оценки</a>
+          {% if user.is_staff %}
+            <a href="{% url 'admin:index' %}">Админка</a>
+          {% endif %}
+          <span class="nav-user">{{ user.username }}</span>
+          <form class="inline-form" method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button class="link-button" type="submit">Выйти</button>
+          </form>
+        {% else %}
+          <a href="{% url 'login' %}">Вход</a>
+          <a class="button-small" href="{% url 'catalog:register' %}">Регистрация</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  {% if messages %}
+    <div class="container messages">
+      {% for message in messages %}
+        <p class="alert {{ message.tags }}">{{ message }}</p>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">Учебный проект «Фильм» · Django · задание 2</div>
+  </footer>
+</body>
+</html>

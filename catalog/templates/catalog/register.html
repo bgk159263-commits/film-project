@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}Регистрация — «Фильм»{% endblock %}
+
+{% block content %}
+  <section class="page-head narrow">
+    <h1>Регистрация</h1>
+    <p class="lead">Учётная запись нужна, чтобы выставлять оценки и оставлять отзывы.</p>
+  </section>
+
+  <form class="panel form-panel" method="post" novalidate>
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button class="button" type="submit">Зарегистрироваться</button>
+    <p class="hint">
+      Уже есть учётная запись?
+      <a href="{% url 'login' %}">Войдите</a>.
+    </p>
+  </form>
+{% endblock %}

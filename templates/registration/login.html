@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}Вход — «Фильм»{% endblock %}
+
+{% block content %}
+  <section class="page-head narrow">
+    <h1>Вход</h1>
+    <p class="lead">Авторизация нужна, чтобы выставлять оценки и оставлять отзывы.</p>
+  </section>
+
+  <form class="panel form-panel" method="post" action="{% url 'login' %}" novalidate>
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+      <p class="alert error">{{ form.non_field_errors|join:" " }}</p>
+    {% endif %}
+
+    <p>
+      <label for="{{ form.username.id_for_label }}">Имя пользователя</label>
+      {{ form.username }}
+      {% if form.username.errors %}<span class="field-error">{{ form.username.errors|join:" " }}</span>{% endif %}
+    </p>
+
+    <p>
+      <label for="{{ form.password.id_for_label }}">Пароль</label>
+      {{ form.password }}
+      {% if form.password.errors %}<span class="field-error">{{ form.password.errors|join:" " }}</span>{% endif %}
+    </p>
+
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+    <button class="button" type="submit">Войти</button>
+    <p class="hint">
+      Нет учётной записи?
+      <a href="{% url 'catalog:register' %}">Зарегистрируйтесь</a>.
+    </p>
+  </form>
+{% endblock %}

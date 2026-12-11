@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Мои оценки — «Фильм»{% endblock %}
+
+{% block content %}
+  <section class="page-head">
+    <h1>Мои оценки</h1>
+    <p class="lead">Фильмы, которые вы оценили. Оценку можно изменить на странице фильма.</p>
+  </section>
+
+  {% if ratings %}
+    <ul class="my-ratings">
+      {% for rating in ratings %}
+        <li class="my-rating">
+          <div class="my-rating-main">
+            <a class="my-rating-title" href="{% url 'catalog:film_detail' rating.film.pk %}">{{ rating.film.title }}</a>
+            <p class="meta">{{ rating.film.release_year }} · {{ rating.film.genre }}</p>
+            {% if rating.comment %}<p class="review-text">{{ rating.comment }}</p>{% endif %}
+          </div>
+          <div class="my-rating-score">
+            <span class="score-value">{{ rating.score }}</span><span class="score-max">/5</span>
+            <time datetime="{{ rating.created_at|date:'c' }}">{{ rating.created_at|date:"d.m.Y" }}</time>
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="empty">
+      Вы пока не оценили ни одного фильма.
+      <a href="{% url 'catalog:film_list' %}">Перейти в каталог</a>.
+    </div>
+  {% endif %}
+{% endblock %}
