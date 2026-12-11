@@ -21,6 +21,7 @@ class CatalogPagesTests(TestCase):
             genre="Фантастика",
         )
         cls.second = Film.objects.create(title="Матрица", release_year=1999, genre="Фантастика")
+        cls.drama = Film.objects.create(title="Дурак", release_year=2014, genre="Драма")
 
     # --- маршруты ---------------------------------------------------------
     def test_named_routes_resolve(self):
@@ -50,6 +51,31 @@ class CatalogPagesTests(TestCase):
         Rating.objects.create(user=self.user, film=self.film, score=4)
         response = self.client.get(reverse("catalog:film_list"))
         self.assertEqual(response.context["films"].get(pk=self.film.pk).avg_score, 4)
+
+    # --- параметры запроса ------------------------------------------------
+    def test_film_list_filters_by_genre(self):
+        response = self.client.get(reverse("catalog:film_list"), {"genre": "Драма"})
+        films = list(response.context["films"])
+        self.assertEqual([film.title for film in films], ["Дурак"])
+        self.assertEqual(response.context["current_genre"], "Драма")
+
+    def test_film_list_searches_by_query(self):
+        response = self.client.get(reverse("catalog:film_list"), {"q": "Матрица"})
+        self.assertEqual([film.title for film in response.context["films"]], ["Матрица"])
+
+    def test_film_list_empty_result_shows_hint(self):
+        response = self.client.get(reverse("catalog:film_list"), {"q": "нет такого фильма"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "ничего не найдено")
+
+    def test_film_list_sorts_by_rating(self):
+        Rating.objects.create(user=self.user, film=self.second, score=5)
+        response = self.client.get(reverse("catalog:film_list"), {"sort": "rating"})
+        self.assertEqual(list(response.context["films"])[0].title, "Матрица")
+
+    def test_film_list_sorts_by_year(self):
+        response = self.client.get(reverse("catalog:film_list"), {"sort": "year"})
+        self.assertEqual(list(response.context["films"])[0].title, "Дурак")
 
     # --- страница фильма --------------------------------------------------
     def test_film_detail_is_public(self):

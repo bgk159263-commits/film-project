@@ -17,7 +17,7 @@
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
-from django.db.models import Avg, Count
+from django.db.models import Avg, Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -26,18 +26,48 @@ from .models import Film, Rating
 
 
 def film_list(request):
-    """Главная страница: каталог фильмов с карточками и средней оценкой.
+    """Главная страница: каталог фильмов с поиском, фильтром и сортировкой.
 
     Адрес: ``GET /``. Доступ: любой посетитель, в том числе анонимный.
+
+    Параметры запроса:
+        ``q``      — подстрока для поиска по названию и описанию;
+        ``genre``  — точное название жанра;
+        ``sort``   — порядок: ``new`` (по умолчанию), ``rating``, ``year``.
     """
-    films = (
-        Film.objects.annotate(
-            avg_score=Avg("ratings__score"),
-            ratings_count=Count("ratings", distinct=True),
-        )
-        .order_by("-created_at", "title")
+    films = Film.objects.annotate(
+        avg_score=Avg("ratings__score"),
+        ratings_count=Count("ratings", distinct=True),
     )
-    return render(request, "catalog/film_list.html", {"films": films})
+
+    query = request.GET.get("q", "").strip()
+    genre = request.GET.get("genre", "").strip()
+    sort = request.GET.get("sort", "new")
+
+    if query:
+        films = films.filter(Q(title__icontains=query) | Q(description__icontains=query))
+    if genre:
+        films = films.filter(genre=genre)
+
+    ordering = {
+        "new": ["-created_at", "title"],
+        "rating": ["-avg_score", "title"],
+        "year": ["-release_year", "title"],
+    }.get(sort, ["-created_at", "title"])
+    films = films.order_by(*ordering)
+
+    return render(
+        request,
+        "catalog/film_list.html",
+        {
+            "films": films,
+            "total": films.count(),
+            "genres": Film.objects.order_by("genre").values_list("genre", flat=True).distinct(),
+            "query": query,
+            "current_genre": genre,
+            "current_sort": sort,
+        },
+    )
 
 
 def film_detail(request, pk: int):

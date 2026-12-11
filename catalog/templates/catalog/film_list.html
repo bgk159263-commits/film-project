@@ -8,6 +8,28 @@
     <p class="lead">Средняя оценка считается по всем оценкам пользователей и не хранится в базе отдельным полем.</p>
   </section>
 
+  <form class="filters" method="get" action="{% url 'catalog:film_list' %}">
+    <input class="filter-search" type="search" name="q" value="{{ query }}"
+           placeholder="Поиск по названию или описанию">
+    <select name="genre" aria-label="Жанр">
+      <option value="">Все жанры</option>
+      {% for item in genres %}
+        <option value="{{ item }}"{% if item == current_genre %} selected{% endif %}>{{ item }}</option>
+      {% endfor %}
+    </select>
+    <select name="sort" aria-label="Сортировка">
+      <option value="new"{% if current_sort == "new" %} selected{% endif %}>Сначала новые</option>
+      <option value="rating"{% if current_sort == "rating" %} selected{% endif %}>По оценке</option>
+      <option value="year"{% if current_sort == "year" %} selected{% endif %}>По году</option>
+    </select>
+    <button class="button" type="submit">Показать</button>
+    {% if query or current_genre %}
+      <a class="button-ghost" href="{% url 'catalog:film_list' %}">Сбросить</a>
+    {% endif %}
+  </form>
+
+  <p class="hint">Найдено фильмов: {{ total }}</p>
+
   {% if films %}
     <ul class="cards">
       {% for film in films %}
@@ -35,7 +57,11 @@
     </ul>
   {% else %}
     <div class="empty">
-      В каталоге пока нет фильмов. Запустите <code>python manage.py seed_demo</code>.
+      {% if query or current_genre %}
+        По запросу ничего не найдено. <a href="{% url 'catalog:film_list' %}">Сбросить фильтры</a>.
+      {% else %}
+        В каталоге пока нет фильмов. Запустите <code>python manage.py seed_demo</code>.
+      {% endif %}
     </div>
   {% endif %}
 {% endblock %}

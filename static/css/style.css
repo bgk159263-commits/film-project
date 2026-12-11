@@ -159,6 +159,53 @@ h1 {
   color: var(--muted);
 }
 
+/* --- панель поиска и фильтров ------------------------------------------ */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin: 0 0 10px;
+}
+
+.filters input[type="search"],
+.filters select {
+  padding: 10px 12px;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.filters input[type="search"] {
+  width: min(340px, 100%);
+}
+
+.filters input[type="search"]:focus,
+.filters select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.filters .button {
+  padding: 10px 20px;
+}
+
+.button-ghost {
+  padding: 10px 6px;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.button-ghost:hover {
+  color: var(--accent);
+}
+
+.filters + .hint {
+  margin: 0 0 18px;
+}
+
 /* --- карточки каталога ------------------------------------------------ */
 .cards {
   display: grid;
